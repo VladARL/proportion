@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+<title>Пропорция — математический детектив | 6 класс</title>
+<meta name="description" content="Интерактивный тренажёр по теме «Пропорция» для 6 класса: отношения, члены пропорции и поиск неизвестного числа.">
+<meta name="theme-color" content="#080a18">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.0/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.0/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.0/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.0/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.0/700.css">
+<style>
+:root{
+  --bg:#080a18; --txt:#eef0ff; --mut:#9ea4cc;
+  --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.11);
+  --acc:#8b7dff; --acc2:#ff9d5c; --acc3:#4fd8ff;
+  --ok:#3ddc97; --err:#ff6b81; --warn:#ffd166;
+  --r:22px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--txt);
+  font-family:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  min-height:100vh; overflow-x:hidden; -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+body.dragging{user-select:none;-webkit-user-select:none;overflow:hidden;position:fixed;width:100%;
+  top:var(--lockTop,0px)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:52px 52px;
+  -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 100%);
+  mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 100%)}
+.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.4;z-index:0;pointer-events:none;animation:float 18s ease-in-out infinite}
+.b1{width:420px;height:420px;background:#5b46d6;top:-160px;left:-120px}
+.b2{width:380px;height:380px;background:#c93fb0;top:24%;right:-160px;animation-delay:-6s}
+.b3{width:420px;height:420px;background:#1e6bd6;bottom:-200px;left:30%;animation-delay:-11s;opacity:.28}
+@keyframes float{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(26px,-34px,0) scale(1.07)}}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;
+  padding:10px clamp(10px,3vw,34px);background:rgba(8,10,24,.8);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;min-width:0}
+.brand .logo{width:36px;height:36px;flex:0 0 36px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 6px 18px rgba(139,125,255,.4);font-size:18px}
+.brand .bt{min-width:0}
+.brand .bt span{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font-weight:600;color:var(--mut);font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
+.spacer{flex:1}
+.timer{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border:1px solid var(--line);
+  border-radius:999px;background:rgba(255,255,255,.04)}
+.ring{width:36px;height:36px;flex:0 0 36px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:4}
+.ring .bgc{stroke:rgba(255,255,255,.12)}
+.ring .fgc{stroke:url(#tg);stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+.time-txt{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14.5px;line-height:1.1}
+.time-lbl{font-size:9.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;line-height:1.2}
+.iconbtn{width:38px;height:38px;flex:0 0 38px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;font-size:15px;display:grid;place-items:center;
+  transition:.2s;touch-action:manipulation}
+.iconbtn:hover{background:rgba(255,255,255,.12)}
+.iconbtn:active{transform:scale(.94)}
+
+/* ---------- layout ---------- */
+main{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:20px clamp(10px,3vw,26px) 80px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:clamp(15px,2.6vw,28px);margin-bottom:16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 18px 50px rgba(0,0,0,.32);overflow:hidden}
+.card::before{content:"";position:absolute;inset:0;border-radius:var(--r);pointer-events:none;
+  background:radial-gradient(600px 180px at 12% -10%,rgba(139,125,255,.18),transparent 70%)}
+.reveal{opacity:0;transform:translateY(24px)}
+.reveal.in{opacity:1;transform:none;transition:opacity .6s ease,transform .6s cubic-bezier(.2,.85,.25,1)}
+
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:center}
+.kicker{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;letter-spacing:.9px;
+  text-transform:uppercase;color:#d9d4ff;padding:6px 12px;border-radius:999px;
+  border:1px solid rgba(139,125,255,.4);background:rgba(139,125,255,.14)}
+h1{font-size:clamp(24px,5.4vw,42px);line-height:1.1;margin:12px 0 8px;font-weight:800;letter-spacing:-.5px}
+h1 .grad{background:linear-gradient(92deg,var(--acc),var(--acc2) 60%,var(--warn));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mut);font-size:clamp(13.5px,1.7vw,16px);line-height:1.6;margin:0 0 14px;max-width:56ch}
+.hero-art{display:grid;place-items:center}
+.hero-art svg{width:100%;max-width:300px;height:auto;filter:drop-shadow(0 16px 34px rgba(0,0,0,.45))}
+
+.progress-card{padding:13px clamp(13px,2.6vw,24px)}
+.prow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pbar{flex:1;min-width:120px;height:9px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.pfill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));
+  transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.dots{display:flex;gap:7px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.15);border:1px solid var(--line);transition:.35s}
+.dot.on{background:linear-gradient(135deg,var(--ok),#8affc9);box-shadow:0 0 12px rgba(61,220,151,.6);transform:scale(1.15)}
+.ptxt{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mut);white-space:nowrap}
+
+.goal{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.goal .g-ic{width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;font-size:19px;
+  background:linear-gradient(135deg,rgba(79,216,255,.22),rgba(139,125,255,.22));border:1px solid rgba(79,216,255,.35)}
+.goal h3{margin:0 0 5px;font-size:13.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--acc3)}
+.goal p{margin:0;color:var(--mut);font-size:14.5px;line-height:1.6}
+.tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.06);
+  border:1px solid var(--line);color:#dfe2ff}
+
+.card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.step-badge{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;letter-spacing:.7px;
+  padding:5px 11px;border-radius:10px;background:rgba(139,125,255,.16);border:1px solid rgba(139,125,255,.4);
+  color:#cdc6ff;white-space:nowrap}
+h2{font-size:clamp(17px,3.4vw,23px);margin:0;font-weight:800;letter-spacing:-.2px}
+.status{margin-left:auto;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.card.done .status{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.45);color:#9ff5cd}
+.card.done{border-color:rgba(61,220,151,.28)}
+.task-text{color:var(--mut);font-size:14.5px;line-height:1.6;margin:5px 0 14px;max-width:72ch}
+.task-text b{color:#e7e9ff}
+
+.stage{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+  border:1px solid var(--line);border-radius:16px;padding:clamp(12px,2.6vw,22px);margin-bottom:14px}
+.expr-row{display:flex;gap:clamp(10px,3.4vw,34px);flex-wrap:wrap;align-items:center;justify-content:center}
+.expr{display:flex;align-items:center;gap:11px;font-family:'JetBrains Mono',monospace;font-weight:700}
+.frac{display:inline-flex;flex-direction:column;align-items:center;font-family:'JetBrains Mono',monospace;
+  font-weight:700;font-size:1.45rem;line-height:1.15}
+.frac.big{font-size:1.95rem}
+.frac .num{padding:0 .5rem .14rem}
+.frac .bar{width:100%;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.frac .den{padding:.14rem .5rem 0}
+.op{font-size:1.5rem;color:var(--mut);font-family:'JetBrains Mono',monospace}
+.op.eq{color:var(--warn);font-size:1.8rem;text-shadow:0 0 18px rgba(255,209,102,.4)}
+.colon{font-size:1.7rem;color:var(--acc3)}
+
+.slot{min-width:66px;height:58px;padding:0 7px;border-radius:15px;border:2px dashed rgba(255,255,255,.26);
+  display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.035);
+  position:relative;transition:transform .18s,border-color .2s,background .2s,box-shadow .2s}
+.slot .ph{color:rgba(255,255,255,.4);font-weight:800;font-size:1.05rem;font-family:'JetBrains Mono',monospace;
+  letter-spacing:1px;pointer-events:none}
+.slot.filled{border-style:solid;border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.02)}
+.dz-ready{border-color:rgba(139,125,255,.8)!important;background:rgba(139,125,255,.14)!important;
+  animation:pulseZ 1.5s ease-in-out infinite}
+.dz-over{border-color:var(--acc2)!important;background:rgba(255,157,92,.22)!important;transform:scale(1.06);
+  box-shadow:0 0 0 4px rgba(255,157,92,.16)}
+@keyframes pulseZ{0%,100%{box-shadow:0 0 0 0 rgba(139,125,255,.25)}50%{box-shadow:0 0 0 6px rgba(139,125,255,0)}}
+.slot.wide{width:100%;min-height:54px;padding:8px 12px}
+
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:.35em;padding:.55rem .95rem;
+  border-radius:13px;min-width:50px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06));
+  border:1px solid rgba(255,255,255,.22);color:var(--txt);font-family:'JetBrains Mono',monospace;font-weight:700;
+  font-size:1.05rem;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;transition:transform .16s,box-shadow .2s,background .2s,opacity .2s;
+  box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.chip:hover{transform:translateY(-2px);background:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,.1));
+  box-shadow:0 10px 24px rgba(139,125,255,.32)}
+.chip:focus-visible{outline:2px solid var(--acc3);outline-offset:3px}
+.chip.term{font-family:'Manrope',sans-serif;font-weight:800;font-size:.9rem;min-width:auto;padding:.55rem .9rem}
+.chip.mark{width:50px;height:50px;min-width:50px;font-size:1.3rem;border-radius:50%;padding:0}
+.chip.mark.t{background:linear-gradient(180deg,rgba(61,220,151,.42),rgba(61,220,151,.16));border-color:rgba(61,220,151,.5)}
+.chip.mark.f{background:linear-gradient(180deg,rgba(255,107,129,.42),rgba(255,107,129,.16));border-color:rgba(255,107,129,.5)}
+.chip.flying{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;margin:0;cursor:grabbing;
+  box-shadow:0 22px 46px rgba(0,0,0,.55)}
+.chip.locked{cursor:default}
+.chip.glowhint{animation:glowh 1.4s ease-in-out 2;border-color:rgba(255,209,102,.9)}
+@keyframes glowh{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,0)}50%{box-shadow:0 0 0 8px rgba(255,209,102,.22)}}
+.chip.pop{animation:pop .38s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.72)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+.chip-hole{display:inline-block;border:1px dashed rgba(255,255,255,.2);border-radius:13px;background:rgba(255,255,255,.02)}
+
+.pool{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:center;padding:12px;border-radius:16px;
+  border:1px dashed rgba(255,255,255,.18);background:rgba(255,255,255,.025);min-height:64px;margin-bottom:14px;transition:.2s}
+.pool.dz-over{border-color:var(--acc2);background:rgba(255,157,92,.1)}
+.pool-lbl{font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);
+  margin-bottom:7px;display:flex;align-items:center;gap:8px}
+.pool-lbl::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bin{border-radius:16px;border:2px dashed rgba(255,255,255,.24);background:rgba(255,255,255,.03);padding:12px;
+  min-height:112px;display:flex;flex-wrap:wrap;gap:9px;align-content:flex-start;transition:.2s}
+.bin h4{margin:0 0 8px;font-size:13.5px;font-weight:800;width:100%;display:flex;align-items:center;gap:7px}
+.bin.ext h4{color:var(--acc2)}.bin.mid h4{color:var(--acc3)}
+.bin .items{display:flex;gap:9px;flex-wrap:wrap;width:100%}
+.bin.dz-over{transform:scale(1.015)}
+
+.vocab{display:grid;gap:10px}
+.vrow{display:grid;grid-template-columns:minmax(190px,260px) 1fr auto;gap:12px;align-items:center;
+  padding:11px;border-radius:15px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.vdef{color:var(--mut);font-size:14px;line-height:1.5}
+.slot.term-slot{width:100%;min-height:52px;border-radius:13px}
+.vhint{width:38px;height:38px;flex:0 0 38px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);cursor:pointer;font-size:15px;display:grid;place-items:center;transition:.2s;
+  touch-action:manipulation}
+.vhint:hover{background:rgba(255,209,102,.16);border-color:rgba(255,209,102,.5)}
+.vrow-hint{grid-column:1/-1;display:none;font-size:13.5px;line-height:1.55;color:#ffe6ab;
+  background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.3);border-radius:12px;padding:9px 12px}
+.vrow-hint.open{display:block}
+
+.stmt{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px;border-radius:15px;
+  background:rgba(255,255,255,.035);border:1px solid var(--line);margin-bottom:9px}
+.stmt p{margin:0;font-size:14.5px;line-height:1.5}
+.stmt .q{font-family:'JetBrains Mono',monospace;font-weight:700;color:#fff;background:rgba(139,125,255,.16);
+  border:1px solid rgba(139,125,255,.35);padding:1px 6px;border-radius:7px;font-size:.95em}
+.slot.mark-slot{width:60px;height:60px;border-radius:50%;justify-self:end}
+
+.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:5px}
+.btn{font-family:'Manrope',sans-serif;font-weight:800;font-size:14px;padding:11px 20px;border-radius:13px;
+  border:1px solid transparent;cursor:pointer;transition:.2s;color:var(--txt);touch-action:manipulation}
+.btn.primary{background:linear-gradient(135deg,var(--acc),#b06bff 55%,var(--acc2));box-shadow:0 10px 24px rgba(139,125,255,.36)}
+.btn.primary:hover{transform:translateY(-2px)}
+.btn.primary:active{transform:scale(.97)}
+.btn.ghost{background:rgba(255,255,255,.05);border-color:var(--line);color:#dfe2ff}
+.btn.ghost:hover{background:rgba(255,255,255,.11)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important;box-shadow:none}
+
+.fb{margin-top:12px;font-size:14px;line-height:1.6;border-radius:13px;padding:0;max-height:0;overflow:hidden;
+  transition:max-height .45s ease,padding .35s ease,background .3s}
+.fb.show{max-height:340px;padding:12px 15px}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35);color:#b8f7d8}
+.fb.err{background:rgba(255,107,129,.11);border:1px solid rgba(255,107,129,.35);color:#ffc3cc}
+.fb.warn{background:rgba(255,209,102,.11);border:1px solid rgba(255,209,102,.32);color:#ffe6ab}
+.fb.info{background:rgba(79,216,255,.1);border:1px solid rgba(79,216,255,.3);color:#c2ecff}
+
+.extra{display:grid;grid-template-rows:0fr;transition:grid-template-rows .55s cubic-bezier(.2,.8,.2,1)}
+.extra.open{grid-template-rows:1fr;margin-top:14px}
+.extra>div{overflow:hidden}
+.note{border-left:3px solid var(--acc);background:rgba(139,125,255,.09);border-radius:0 13px 13px 0;
+  padding:13px 15px;font-size:14px;line-height:1.6;color:#dcd9ff}
+.note b{color:#fff}
+.note .read{display:block;margin-top:7px;font-size:14.5px;color:#ffe0bd;font-weight:700}
+
+.split{display:grid;grid-template-columns:.85fr 1.15fr;gap:18px;align-items:center}
+.split svg{width:100%;max-width:290px;height:auto;margin:0 auto;display:block}
+.def-box{border-radius:15px;padding:13px 15px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin-bottom:10px}
+.def-box h4{margin:0 0 5px;font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--acc2)}
+.def-box p{margin:0;color:var(--mut);font-size:14px;line-height:1.55}
+.def-box .math{color:#fff;font-family:'JetBrains Mono',monospace;font-weight:700}
+
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.glowok{animation:glowok .9s}
+@keyframes glowok{0%{box-shadow:0 0 0 0 rgba(61,220,151,.5)}100%{box-shadow:0 0 0 20px rgba(61,220,151,0)}}
+
+/* ---------- итог / звание ---------- */
+.finish-card{text-align:center;background:linear-gradient(180deg,rgba(139,125,255,.15),rgba(255,157,92,.07)),var(--card)}
+.big-emoji{font-size:48px;margin-bottom:4px;display:block;animation:bounce 2.2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.rank{display:inline-block;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:clamp(17px,4.4vw,26px);
+  padding:9px 20px;border-radius:14px;margin:8px 0;
+  background:linear-gradient(92deg,rgba(79,216,255,.2),rgba(255,209,102,.2));
+  border:1px solid rgba(255,209,102,.45);color:#ffe6ab}
+.time-result{font-family:'JetBrains Mono',monospace;font-size:clamp(15px,3.6vw,20px);color:#fff;font-weight:700;margin:6px 0}
+.locked-msg{color:var(--mut);font-size:14px;line-height:1.6;max-width:62ch;margin:6px auto}
+
+/* ---------- тренажёр ---------- */
+.drill-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.dcount{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mut)}
+.drill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:12px}
+.drill{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:18px;padding:13px;margin:0;
+  transition:.3s}
+.drill::before{display:none}
+.drill .dhead{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.dnum-badge{width:26px;height:26px;flex:0 0 26px;border-radius:9px;display:grid;place-items:center;
+  font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;
+  background:rgba(139,125,255,.2);border:1px solid rgba(139,125,255,.45);color:#cdc6ff}
+.dstate{margin-left:auto;font-size:11px;font-weight:800;color:var(--mut);letter-spacing:.4px}
+.drill.done{border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.07)}
+.drill.done .dstate{color:#9ff5cd}
+.dexpr{display:flex;align-items:center;gap:7px;justify-content:center;flex-wrap:wrap;padding:9px;border-radius:13px;
+  background:rgba(0,0,0,.22);border:1px solid var(--line);margin-bottom:10px;
+  font-family:'JetBrains Mono',monospace;font-weight:700}
+.dval{font-size:1.25rem;color:#fff}
+.dexpr .op{font-size:1.3rem}
+.dexpr .colon{font-size:1.35rem}
+.slot.dslot{min-width:52px;height:46px;border-radius:12px}
+.slot.dslot .ph{font-size:.95rem;color:rgba(255,255,255,.45)}
+.dpool{display:flex;gap:8px;justify-content:center;padding:9px;border-radius:13px;min-height:52px;margin:0;
+  border:1px dashed rgba(255,255,255,.16);background:rgba(255,255,255,.02)}
+.dfb{font-size:12.5px;line-height:1.5;margin-top:8px;min-height:1px;color:var(--mut);
+  font-family:'JetBrains Mono',monospace}
+.dfb.ok{color:#9ff5cd}.dfb.err{color:#ffb3bf}
+
+.toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:10000;display:flex;
+  flex-direction:column;gap:7px;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
+.toast{padding:10px 18px;border-radius:999px;font-size:13.5px;font-weight:700;background:rgba(20,22,44,.96);
+  border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 14px 30px rgba(0,0,0,.5);animation:tin .35s cubic-bezier(.2,1.4,.4,1);text-align:center}
+.toast.ok{border-color:rgba(61,220,151,.5);color:#b8f7d8}
+.toast.err{border-color:rgba(255,107,129,.5);color:#ffc3cc}
+.toast.info{border-color:rgba(79,216,255,.45);color:#c2ecff}
+@keyframes tin{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+.toast.out{opacity:0;transform:translateY(10px);transition:.3s}
+.confetti{position:fixed;top:-24px;z-index:9998;pointer-events:none;border-radius:2px}
+@keyframes fall{to{transform:translate3d(var(--dx),105vh,0) rotate(var(--rot));opacity:.15}}
+
+/* ================= МОБИЛЬНАЯ ВЕРСИЯ ================= */
+@media (max-width:820px){
+  .hero{grid-template-columns:1fr}
+  .hero-art{order:-1}
+  .hero-art svg{max-width:210px}
+  .split{grid-template-columns:1fr}
+  .split svg{max-width:230px}
+}
+@media (max-width:620px){
+  :root{--r:17px}
+  .topbar{padding:8px 10px;gap:7px}
+  .brand .logo{width:32px;height:32px;flex:0 0 32px;font-size:16px;border-radius:10px}
+  .brand .bt span{font-size:12.5px}
+  .brand small{font-size:9px}
+  .timer{padding:4px 9px 4px 4px;gap:5px}
+  .ring{width:30px;height:30px;flex:0 0 30px}
+  .time-txt{font-size:13px}
+  .time-lbl{font-size:8.5px}
+  .iconbtn{width:34px;height:34px;flex:0 0 34px;font-size:14px;border-radius:10px}
+  main{padding:14px 10px 70px}
+  .card{padding:14px;margin-bottom:13px}
+  h1{font-size:25px;margin:10px 0 7px}
+  .lead{font-size:13.5px;margin-bottom:11px}
+  .hero-art svg{max-width:170px}
+  .kicker{font-size:10px;padding:5px 10px;letter-spacing:.6px}
+  h2{font-size:17px}
+  .step-badge{font-size:10.5px;padding:4px 9px}
+  .status{font-size:11px;padding:4px 9px}
+  .task-text{font-size:13.5px;margin:4px 0 11px;line-height:1.55}
+  .stage{padding:11px;margin-bottom:11px;border-radius:14px}
+  .expr-row{gap:12px}
+  .expr{gap:8px}
+  .frac{font-size:1.2rem}
+  .frac.big{font-size:1.5rem}
+  .op{font-size:1.2rem}.op.eq{font-size:1.45rem}.colon{font-size:1.4rem}
+  .slot{min-width:54px;height:48px;border-radius:12px;padding:0 5px}
+  .slot .ph{font-size:.9rem}
+  .slot.wide{min-height:48px;padding:7px 10px}
+  .chip{padding:.45rem .78rem;border-radius:11px;min-width:44px;font-size:.95rem}
+  .chip.term{font-size:.83rem;padding:.5rem .75rem}
+  .chip.mark{width:44px;height:44px;min-width:44px;font-size:1.15rem}
+  .pool{gap:7px;padding:9px;min-height:54px;border-radius:14px;margin-bottom:11px}
+  .pool-lbl{font-size:10px;margin-bottom:6px}
+  .bins{grid-template-columns:1fr;gap:10px}
+  .bin{min-height:86px;padding:10px}
+  .bin h4{font-size:12.5px}
+  .vrow{grid-template-columns:1fr;gap:8px;padding:10px}
+  .vhint{width:100%;height:34px;flex:none;border-radius:10px;font-size:12.5px;font-weight:800;
+    font-family:'Manrope',sans-serif;color:#ffe6ab}
+  .vdef{font-size:13.5px}
+  .stmt{grid-template-columns:1fr;gap:9px;padding:11px}
+  .stmt p{font-size:14px}
+  .slot.mark-slot{width:54px;height:54px;justify-self:start}
+  .btn{font-size:13.5px;padding:10px 16px;border-radius:12px}
+  .actions{gap:7px}
+  .fb{font-size:13.5px}
+  .fb.show{padding:10px 12px}
+  .note{font-size:13.5px;padding:11px 13px}
+  .def-box p{font-size:13.5px}
+  .goal .g-ic{width:36px;height:36px;flex:0 0 36px;font-size:17px}
+  .goal h3{font-size:12px}.goal p{font-size:13.5px}
+  .tag{font-size:11px;padding:4px 9px}
+  .drill-grid{grid-template-columns:1fr;gap:10px}
+  .drill{padding:11px}
+  .dexpr{gap:5px;padding:8px}
+  .dval{font-size:1.1rem}
+  .dexpr .op,.dexpr .colon{font-size:1.1rem}
+  .slot.dslot{min-width:46px;height:42px}
+  .dpool{gap:6px;padding:8px;min-height:46px}
+  .dfb{font-size:11.5px}
+  .big-emoji{font-size:40px}
+}
+@media (max-width:380px){
+  .brand .bt{display:none}
+  .hero-art{display:none}
+}
+
+
+/* ---------- доступность и альтернативное управление ---------- */
+.skip-link{position:fixed;left:12px;top:10px;z-index:10001;padding:10px 14px;border-radius:10px;
+  background:#fff;color:#111;transform:translateY(-160%);font-weight:800}
+.skip-link:focus{transform:translateY(0)}
+:focus-visible{outline:3px solid var(--acc3);outline-offset:3px}
+.chip.selected{outline:3px solid var(--warn);outline-offset:3px;transform:translateY(-2px);box-shadow:0 0 0 6px rgba(255,209,102,.14)}
+.tap-target{border-color:rgba(255,209,102,.72)!important;background:rgba(255,209,102,.08)!important}
+.slot[role="button"],.pool[role="button"],.bin[role="button"]{cursor:pointer}
+.fb{max-height:900px}
+.btn:focus-visible,.iconbtn:focus-visible,.vhint:focus-visible{outline:3px solid var(--acc3);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .reveal{opacity:1;transform:none}
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#mainContent">Перейти к заданиям</a>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="blob b1" aria-hidden="true"></div><div class="blob b2" aria-hidden="true"></div><div class="blob b3" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7dff"/><stop offset="1" stop-color="#ff9d5c"/></linearGradient>
+</defs></svg>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🔍</div>
+    <div class="bt"><span>Пропорция</span><small>Часть 1 · «Знание»</small></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="timer" title="Время не ограничено — оно просто считается">
+    <svg class="ring" viewBox="0 0 44 44">
+      <circle class="bgc" cx="22" cy="22" r="18"/>
+      <circle class="fgc" id="ringFg" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="113.1"/>
+    </svg>
+    <div>
+      <div class="time-txt" id="timeTxt" aria-label="Прошло времени">0:00</div>
+      <div class="time-lbl" id="timeLbl">прошло</div>
+    </div>
+  </div>
+  <button class="iconbtn" id="btnPlay" type="button" title="Запустить таймер" aria-label="Запустить таймер">▶</button>
+  <button class="iconbtn" id="btnSound" type="button" title="Выключить звук" aria-label="Выключить звук" aria-pressed="true">🔊</button>
+  <button class="iconbtn" id="btnReset" type="button" title="Начать заново" aria-label="Начать заново">↺</button>
+</header>
+
+<main id="mainContent">
+  <!-- HERO -->
+  <section class="card hero reveal">
+    <div>
+      <span class="kicker">⏱ без ограничения времени · Задание 1</span>
+      <h1>Математический <span class="grad">детектив</span></h1>
+      <p class="lead">Две дроби выглядят по-разному, но скрывают одно и то же число. Проведи расследование: найди частные, собери пропорцию, выучи словарь темы и получи звание.</p>
+      <div class="expr-row" style="justify-content:flex-start">
+        <div class="expr">
+          <div class="frac big"><span class="num">12</span><span class="bar"></span><span class="den">4</span></div>
+          <span class="op eq">=</span>
+          <div class="frac big"><span class="num">15</span><span class="bar"></span><span class="den">5</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-art">
+      <svg viewBox="0 0 340 300" role="img" aria-label="Лупа детектива исследует дробь 12/4">
+        <defs>
+          <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#8b7dff" stop-opacity=".55"/><stop offset="1" stop-color="#4fd8ff" stop-opacity=".18"/></linearGradient>
+          <linearGradient id="handle" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ff9d5c"/><stop offset="1" stop-color="#c93fb0"/></linearGradient>
+          <radialGradient id="halo"><stop offset="0" stop-color="#8b7dff" stop-opacity=".5"/><stop offset="1" stop-color="#8b7dff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle cx="150" cy="130" r="120" fill="url(#halo)"/>
+        <g font-family="JetBrains Mono, monospace" font-weight="700">
+          <text x="262" y="58" font-size="26" fill="#ffd166" opacity=".95">15</text>
+          <text x="40" y="248" font-size="22" fill="#4fd8ff" opacity=".85">5</text>
+          <text x="278" y="238" font-size="20" fill="#8b7dff" opacity=".9">:</text>
+          <text x="30" y="86" font-size="18" fill="#ff9d5c" opacity=".8">=</text>
+        </g>
+        <g font-family="JetBrains Mono, monospace" font-weight="700" fill="#fff" text-anchor="middle">
+          <text x="150" y="118" font-size="44">12</text>
+          <rect x="106" y="132" width="88" height="6" rx="3" fill="#ffd166"/>
+          <text x="150" y="188" font-size="44">4</text>
+        </g>
+        <circle cx="150" cy="140" r="92" fill="url(#glass)" stroke="#cfc9ff" stroke-width="7"/>
+        <circle cx="150" cy="140" r="92" fill="none" stroke="#8b7dff" stroke-width="2" opacity=".8"/>
+        <path d="M104 96a62 62 0 0 1 44-26" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".45"/>
+        <rect x="228" y="212" width="26" height="86" rx="13" transform="rotate(-42 241 255)" fill="url(#handle)"/>
+        <circle cx="228" cy="212" r="12" fill="#ffd166" opacity=".9"/>
+        <g fill="#fff" opacity=".85">
+          <path d="M296 120l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/>
+          <path d="M62 150l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" opacity=".7"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- PROGRESS: исправленный индикатор пяти этапов -->
+  <section class="card progress-card reveal">
+    <div class="prow">
+      <div class="dots" id="dots">
+        <span class="dot" data-d="s1"></span><span class="dot" data-d="s2"></span>
+        <span class="dot" data-d="s3"></span><span class="dot" data-d="s4"></span><span class="dot" data-d="s5"></span>
+      </div>
+      <div class="pbar" role="progressbar" aria-label="Прогресс пяти учебных шагов" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><div class="pfill" id="pfill"></div></div>
+      <div class="ptxt"><span id="pdone">0</span>/5 шагов</div>
+    </div>
+  </section>
+
+  <!-- GOAL -->
+  <section class="card reveal">
+    <div class="goal">
+      <div class="g-ic">🎯</div>
+      <div style="flex:1;min-width:220px">
+        <h3>Цель уровня</h3>
+        <p>Освоить словарь темы и научиться «читать» пропорцию. Можно <b>перетащить</b> число в окошко или нажать на него, а затем — на нужное место. Чтобы вернуть число, выбери его и нажми на банк. На компьютере также работают клавиши Tab, Enter и Пробел.</p>
+        <div class="tags"><span class="tag">частное</span><span class="tag">отношение</span><span class="tag">пропорция</span>
+          <span class="tag">крайние члены</span><span class="tag">средние члены</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ШАГ 1 -->
+  <section class="card reveal" id="s1" data-step>
+    <div class="card-head"><span class="step-badge">ШАГ 1</span><h2>Найди частное</h2><span class="status" data-status>в процессе</span></div>
+    <p class="task-text"><b>Вопрос 1.</b> Чему равно частное (результат деления) в первом случае? А во втором? Перетащи числа из банка в окошки.</p>
+    <div class="stage">
+      <div class="expr-row">
+        <div class="expr">
+          <div class="frac big"><span class="num">12</span><span class="bar"></span><span class="den">4</span></div>
+          <span class="op eq">=</span><div class="slot" data-accept="num" id="q1a"><span class="ph">?</span></div>
+        </div>
+        <div class="expr">
+          <div class="frac big"><span class="num">15</span><span class="bar"></span><span class="den">5</span></div>
+          <span class="op eq">=</span><div class="slot" data-accept="num" id="q1b"><span class="ph">?</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="pool-lbl">🔢 Банк чисел</div>
+    <div class="pool" id="pool1" data-accept="num"></div>
+    <div class="actions"><button class="btn primary" data-check="1">Проверить</button><button class="btn ghost" data-hint="1">💡 Подсказка</button></div>
+    <div class="fb" data-fb role="status" aria-live="polite"></div>
+    <div class="extra" data-extra><div><div class="note">
+      <b>Разбор:</b> 12 : 4 = <b>3</b> и 15 : 5 = <b>3</b>. Результаты деления <b>равны</b> — значит, между двумя отношениями можно поставить знак «=».
+      <span class="read">12 : 4 = 15 : 5 &nbsp;или&nbsp; 12/4 = 15/5</span>Такая запись называется <b>пропорцией</b>.
+    </div></div></div>
+  </section>
+
+  <!-- ШАГ 2 -->
+  <section class="card reveal" id="s2" data-step>
+    <div class="card-head"><span class="step-badge">ШАГ 2</span><h2>Собери пропорцию</h2><span class="status" data-status>в процессе</span></div>
+    <p class="task-text"><b>Вопрос 2.</b> Расставь числа 12, 4, 15 и 5 так, чтобы получилась верная пропорция. Секрет: частные слева и справа должны быть равны.</p>
+    <div class="stage">
+      <div class="expr-row">
+        <div class="expr" style="gap:9px">
+          <div class="slot" data-accept="prop" id="p2a"><span class="ph">?</span></div><span class="colon">:</span>
+          <div class="slot" data-accept="prop" id="p2b"><span class="ph">?</span></div>
+        </div>
+        <span class="op eq">=</span>
+        <div class="expr" style="gap:9px">
+          <div class="slot" data-accept="prop" id="p2c"><span class="ph">?</span></div><span class="colon">:</span>
+          <div class="slot" data-accept="prop" id="p2d"><span class="ph">?</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="pool-lbl">🧩 Банк чисел</div>
+    <div class="pool" id="pool2" data-accept="prop"></div>
+    <div class="actions"><button class="btn primary" data-check="2">Проверить</button><button class="btn ghost" data-hint="2">💡 Подсказка</button></div>
+    <div class="fb" data-fb role="status" aria-live="polite"></div>
+    <div class="extra" data-extra><div><div class="note">
+      <b>Пропорция</b> — это равенство двух отношений. Читается так:
+      <span class="read">«Двенадцать так относится к четырём, как пятнадцать относится к пяти».</span>
+      Заметь: 4 : 12 = 5 : 15 — тоже верная пропорция. Важно лишь, чтобы частные совпадали.
+    </div></div></div>
+  </section>
+
+  <!-- СПРАВКА -->
+  <section class="card reveal">
+    <div class="split">
+      <div>
+        <svg viewBox="0 0 330 230" role="img" aria-label="Весы: пропорция — это равновесие">
+          <defs>
+            <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b7dff"/><stop offset="1" stop-color="#ff9d5c"/></linearGradient>
+            <linearGradient id="pan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#ff9d5c"/></linearGradient>
+          </defs>
+          <ellipse cx="165" cy="205" rx="86" ry="13" fill="#8b7dff" opacity=".18"/>
+          <rect x="128" y="190" width="74" height="14" rx="7" fill="#3a3670"/>
+          <rect x="159" y="60" width="12" height="136" rx="6" fill="#4a4682"/>
+          <rect x="40" y="52" width="250" height="12" rx="6" fill="url(#beam)"/>
+          <circle cx="165" cy="58" r="13" fill="#ffd166"/><circle cx="165" cy="58" r="5" fill="#080a18"/>
+          <g stroke="#cfc9ff" stroke-width="2.4" opacity=".75">
+            <path d="M52 62 L34 116 M52 62 L70 116"/><path d="M278 62 L260 116 M278 62 L296 116"/></g>
+          <path d="M22 116h60a30 22 0 0 1-60 0z" fill="url(#pan)"/>
+          <path d="M248 116h60a30 22 0 0 1-60 0z" fill="url(#pan)"/>
+          <g font-family="JetBrains Mono, monospace" font-weight="700" fill="#fff" text-anchor="middle">
+            <text x="52" y="108" font-size="19">18 : 9</text>
+            <text x="278" y="108" font-size="19">12 : 6</text>
+            <text x="165" y="34" font-size="17" fill="#3ddc97">2 = 2</text></g>
+          <g fill="#fff" opacity=".7"><circle cx="24" cy="40" r="2.5"/><circle cx="306" cy="34" r="2"/><circle cx="200" cy="22" r="2.5"/></g>
+        </svg>
+      </div>
+      <div>
+        <div class="def-box"><h4>Определение</h4>
+          <p><b>Пропорция</b> — это равенство двух отношений (двух частных): <span class="math">a : b = c : d</span>.</p></div>
+        <div class="def-box"><h4>Как устроена запись</h4>
+          <p>Четыре числа — <b>члены пропорции</b>. В записи <span class="math">18 : 9 = 12 : 6</span> числа <span class="math">18</span> и <span class="math">6</span> стоят <b>по краям</b> — это крайние члены, а <span class="math">9</span> и <span class="math">12</span> — <b>в середине</b>, это средние члены.</p></div>
+        <div class="def-box"><h4>Как читать вслух</h4>
+          <p>«18 <b>так относится</b> к 9, <b>как</b> 12 <b>относится</b> к 6».</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ШАГ 3: СЛОВАРЬ -->
+  <section class="card reveal" id="s3" data-step>
+    <div class="card-head"><span class="step-badge">ШАГ 3</span><h2>Словарь темы</h2><span class="status" data-status>в процессе</span></div>
+    <p class="task-text">Сопоставь каждый термин с его определением. Сначала в окошках нет буквенных подсказок: нажми <b>«Показать первые буквы»</b>, когда понадобится помощь. Кнопка 💡 у строки даёт отдельную подсказку.</p>
+    <div class="pool-lbl">📚 Банк терминов</div>
+    <div class="pool" id="pool3" data-accept="term" style="margin-bottom:14px"></div>
+    <div class="vocab" id="vocab"></div>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn primary" data-check="3">Проверить</button>
+      <button class="btn ghost" data-hint="3">💡 Общая подсказка</button>
+      <button class="btn ghost" id="btnLetters">🔤 Показать первые буквы</button>
+    </div>
+    <div class="fb" data-fb role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- ШАГ 4 -->
+  <section class="card reveal" id="s4" data-step>
+    <div class="card-head"><span class="step-badge">ШАГ 4</span><h2>Читаем пропорцию: крайние и средние</h2><span class="status" data-status>в процессе</span></div>
+    <p class="task-text">Дана пропорция <span class="mono" style="color:#fff;font-weight:700">18 : 9 = 12 : 6</span>. Разложи её члены по двум корзинам — ровно по два числа в каждую.</p>
+    <div class="stage">
+      <div class="expr-row">
+        <div class="expr" style="gap:10px">
+          <span style="font-size:1.7rem;color:#ffd166">18</span><span class="colon">:</span>
+          <span style="font-size:1.7rem;color:#4fd8ff">9</span><span class="op eq">=</span>
+          <span style="font-size:1.7rem;color:#4fd8ff">12</span><span class="colon">:</span>
+          <span style="font-size:1.7rem;color:#ffd166">6</span>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:10px;font-size:12.5px;color:var(--mut)">
+        🟠 жёлтые — по краям записи &nbsp;·&nbsp; 🔵 голубые — в середине
+      </div>
+    </div>
+    <div class="pool-lbl">🧩 Члены пропорции</div>
+    <div class="pool" id="pool4" data-accept="member" style="margin-bottom:13px"></div>
+    <div class="bins">
+      <div class="bin ext" data-accept="member" data-capacity="2" id="binExt"><h4>🟠 Крайние члены</h4><div class="items"></div></div>
+      <div class="bin mid" data-accept="member" data-capacity="2" id="binMid"><h4>🔵 Средние члены</h4><div class="items"></div></div>
+    </div>
+    <div class="actions" style="margin-top:14px"><button class="btn primary" data-check="4">Проверить</button><button class="btn ghost" data-hint="4">💡 Подсказка</button></div>
+    <div class="fb" data-fb role="status" aria-live="polite"></div>
+    <div class="extra" data-extra><div><div class="note">
+      Крайние члены — <b>18</b> и <b>6</b> (первый и четвёртый), средние — <b>9</b> и <b>12</b> (второй и третий).
+      <span class="read">18 · 6 = 108 и 9 · 12 = 108 — произведения крайних и средних членов равны. Это основное свойство пропорции, оно пригодится в тренажёре.</span>
+    </div></div></div>
+  </section>
+
+  <!-- ШАГ 5: ИТОГОВЫЙ ТЕСТ -->
+  <section class="card reveal" id="s5" data-step>
+    <div class="card-head"><span class="step-badge">ШАГ 5</span><h2>Итоговый тест</h2><span class="status" data-status>в процессе</span></div>
+    <p class="task-text">Перетащи значок <b style="color:#3ddc97">✓</b> (верно) или <b style="color:#ff6b81">✗</b> (неверно) к каждому утверждению. Значки можно брать сколько угодно раз.</p>
+    <div class="note" style="margin-bottom:14px">🏅 <b>Кто пройдёт все тесты — получит звание «Знаток пропорции»</b>, а после тренажёра — «Мастер пропорции».</div>
+    <div id="stmts"></div>
+    <div class="pool-lbl" style="margin-top:12px">🎯 Банк ответов</div>
+    <div class="pool" id="pool5" data-accept="mark" style="margin-bottom:14px"></div>
+    <div class="actions"><button class="btn primary" data-check="5">Проверить тест</button><button class="btn ghost" data-hint="5">💡 Подсказка</button></div>
+    <div class="fb" data-fb role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- ЗВАНИЕ -->
+  <section class="card finish-card reveal" id="finishCard">
+    <span class="big-emoji" id="finEmoji">🕵️</span>
+    <h2 id="finTitle" style="margin-bottom:4px">Расследование продолжается</h2>
+    <p class="locked-msg" id="finText">Пройди все 5 шагов — и ты получишь звание. Время не ограничено: мы просто запомним, сколько ты затратил.</p>
+    <div class="rank" id="finRank" style="display:none">Знаток пропорции</div>
+    <div class="time-result" id="finTime" style="display:none">0:00</div>
+    <div class="actions" id="finActions" style="justify-content:center;margin-top:12px;display:none">
+      <button class="btn primary" id="btnGoDrill" type="button">Перейти к тренажёру ↓</button>
+      <button class="btn ghost" id="btnAgain" type="button">↺ Начать заново</button>
+    </div>
+  </section>
+
+  <!-- ТРЕНАЖЁР -->
+  <section class="card reveal" id="drillCard">
+    <div class="card-head">
+      <span class="step-badge" style="background:rgba(255,157,92,.16);border-color:rgba(255,157,92,.4);color:#ffdcc0">ТРЕНАЖЁР</span>
+      <h2>Найди неизвестный член пропорции — 16 заданий</h2>
+      <span class="status" data-status>0 / 16</span>
+    </div>
+    <p class="task-text">Найди неизвестный член пропорции <span class="mono" style="color:#ffd166;font-weight:700">x</span>. Перетащи ответ в окошко — проверка сработает сразу. Вспоминай основное свойство: <b>произведение крайних членов равно произведению средних</b>.</p>
+    <div class="prow" style="margin-bottom:14px">
+      <div class="pbar" id="drillProgress" role="progressbar" aria-label="Прогресс тренажёра" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0"><div class="pfill" id="dfill" style="background:linear-gradient(90deg,#ff9d5c,#ffd166)"></div></div>
+      <div class="ptxt"><span id="ddone">0</span>/16</div>
+    </div>
+    <div class="drill-grid" id="drillGrid"></div>
+    <div class="fb" id="drillFb" role="status" aria-live="polite"></div>
+    <div class="extra" id="drillExtra"><div><div class="note" style="text-align:center;border-left:none;border-radius:14px">
+      🏆 <b>Все 16 заданий решены!</b> Звание: <b style="color:#ffd166">Мастер пропорции</b>.
+      <span class="read" id="drillTime"></span>
+    </div></div></div>
+  </section>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+/* ================= УТИЛИТЫ ================= */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+let soundOn = true, actx = null;
+function tone(f, d = .09, t = 'sine', v = .05) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = t; o.frequency.value = f;
+    g.gain.setValueAtTime(0, actx.currentTime);
+    g.gain.linearRampToValueAtTime(v, actx.currentTime + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + d);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d + .02);
+  } catch (e) {}
+}
+const sPick = () => tone(520, .05, 'triangle', .03);
+const sDrop = () => tone(340, .07, 'sine', .045);
+const sOk   = () => { tone(660, .1, 'sine', .05); setTimeout(() => tone(880, .14, 'sine', .05), 90); setTimeout(() => tone(1180, .2, 'sine', .04), 190); };
+const sErr  = () => tone(175, .16, 'sawtooth', .03);
+
+function toast(msg, type = 'info', ms = 2200) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type; t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, ms);
+}
+
+/* ================= ДАННЫЕ ================= */
+const VOCAB = [
+  { term: 'Пропорция',       def: 'Равенство двух отношений (двух частных), например a : b = c : d.',
+    hint: 'Так называют всю запись 12 : 4 = 15 : 5 целиком: это равенство двух отношений.' },
+  { term: 'Отношение',       def: 'Частное двух чисел: отношение a : b равно a ÷ b (число b не должно быть равно нулю).',
+    hint: 'Это одна из двух частей пропорции: например, 12 : 4. Отношение равно частному 12 ÷ 4.' },
+  { term: 'Частное',         def: 'Результат деления одного числа на другое.',
+    hint: '12 : 4 = 3. Вот эта тройка — результат деления. Как он называется?' },
+  { term: 'Члены пропорции', def: 'Четыре числа, из которых составлена пропорция.',
+    hint: 'Общее название сразу для всех четырёх чисел: 12, 4, 15 и 5.' },
+  { term: 'Крайние члены',   def: 'Первый и четвёртый члены пропорции a : b = c : d (это a и d).',
+    hint: 'Ищи слово «край» — значит, по краям записи: первое и последнее числа.' },
+  { term: 'Средние члены',   def: 'Второй и третий члены пропорции a : b = c : d (это b и c).',
+    hint: '«Средние» — значит, те, что стоят в середине записи: второе и третье числа.' }
+];
+
+const STMTS = [
+  { txt: 'Запись <span class="q">12 : 4 = 15 : 5</span> называется пропорцией.', a: 'true' },
+  { txt: 'В пропорции <span class="q">18 : 9 = 12 : 6</span> числа 9 и 12 — крайние члены.', a: 'false' },
+  { txt: 'Пропорция <span class="q">18 : 9 = 12 : 6</span> читается так: «18 относится к 9, как 12 относится к 6».', a: 'true' },
+  { txt: 'Частное <span class="q">15 : 5</span> равно 5.', a: 'false' },
+  { txt: 'В пропорции <span class="q">a : b = c : d</span> крайние члены — это a и d.', a: 'true' },
+  { txt: 'В пропорции <span class="q">18 : 9 = 12 : 6</span> произведение крайних членов равно произведению средних: 18 · 6 = 9 · 12.', a: 'true' }
+];
+
+const DRILLS = [
+  { eq: [6, 3, 10, null],  ans: 5,  opts: [5, 15, 20] },
+  { eq: [null, 4, 9, 6],   ans: 6,  opts: [6, 3, 12] },
+  { eq: [8, 2, null, 5],   ans: 20, opts: [20, 10, 40] },
+  { eq: [15, 5, 9, null],  ans: 3,  opts: [3, 27, 45] },
+  { eq: [null, 7, 12, 6],  ans: 14, opts: [14, 7, 21] },
+  { eq: [20, 4, 25, null], ans: 5,  opts: [5, 125, 10] },
+  { eq: [3, 9, 4, null],   ans: 12, opts: [12, 6, 36] },
+  { eq: [null, 6, 8, 12],  ans: 4,  opts: [4, 9, 16] },
+  { eq: [14, 7, 18, null], ans: 9,  opts: [9, 36, 7] },
+  { eq: [5, null, 15, 9], ans: 3,  opts: [3, 25, 9] },
+  // Дополнительные задания: неизвестный второй член (середина пропорции)
+  { eq: [21, null, 9, 3],  ans: 7,  opts: [7, 3, 14] },
+  { eq: [16, null, 10, 5], ans: 8,  opts: [8, 5, 10] },
+  { eq: [20, null, 12, 6], ans: 10, opts: [10, 5, 15] },
+  // Дополнительные задания: неизвестный третий член (середина пропорции)
+  { eq: [6, 3, null, 8],   ans: 16, opts: [16, 8, 12] },
+  { eq: [12, 4, null, 7],  ans: 21, opts: [21, 14, 28] },
+  { eq: [15, 5, null, 8],  ans: 24, opts: [24, 15, 30] }
+];
+
+const HINTS = {
+  1: 'Частное — это ответ при делении. Сколько раз по 4 содержится в 12? А по 5 — в 15? Оба ответа одинаковые.',
+  2: 'Слева и справа должны получиться ОДИНАКОВЫЕ частные. Начни так: 12 : 4 = 3, значит и справа нужно 3. Какое число разделить на какое, чтобы получить 3?',
+  3: 'Начни с определения результата деления. Затем найди термин для равенства двух отношений и термин для всех четырёх чисел. Первые буквы можно открыть отдельной кнопкой.',
+  4: 'Смотри на запись 18 : 9 = 12 : 6 по порядку: 1-е число, 2-е, 3-е, 4-е. Крайние — 1-е и 4-е, средние — 2-е и 3-е.',
+  5: 'Проверь каждое утверждение по словарю темы. Не забудь посчитать частное 15 : 5 и вспомнить, какие члены называют крайними.'
+};
+
+/* ================= СОЗДАНИЕ ЭЛЕМЕНТОВ ================= */
+function makeChip(text, type, value, origin, opts = {}) {
+  const c = document.createElement('div');
+  c.className = 'chip' + (opts.cls ? ' ' + opts.cls : '') + (opts.infinite ? ' infinite' : '');
+  c.textContent = text;
+  c.dataset.type = type;
+  c.dataset.value = value !== undefined ? String(value) : String(text);
+  c.dataset.origin = origin;
+  if (opts.infinite) c.dataset.infinite = 'true';
+  c.tabIndex = 0;
+  c.setAttribute('role', 'button');
+  c.setAttribute('aria-label', text);
+  return c;
+}
+
+function buildPools() {
+  const p1 = $('#pool1'); p1.innerHTML = '';
+  shuffle([{ t: '2', v: '2' }, { t: '3', v: '3' }, { t: '3', v: '3' }, { t: '4', v: '4' },
+           { t: '5', v: '5' }, { t: '6', v: '6' }, { t: '15', v: '15' }])
+    .forEach(o => p1.appendChild(makeChip(o.t, 'num', o.v, 'pool1')));
+
+  const p2 = $('#pool2'); p2.innerHTML = '';
+  shuffle([{ t: '12', v: '12' }, { t: '4', v: '4' }, { t: '15', v: '15' }, { t: '5', v: '5' }])
+    .forEach(o => p2.appendChild(makeChip(o.t, 'prop', o.v, 'pool2')));
+
+  const p3 = $('#pool3'); p3.innerHTML = '';
+  shuffle(VOCAB.map(v => v.term)).forEach(t => p3.appendChild(makeChip(t, 'term', t, 'pool3', { cls: 'term' })));
+
+  const p4 = $('#pool4'); p4.innerHTML = '';
+  shuffle([{ t: '18', v: '18' }, { t: '9', v: '9' }, { t: '12', v: '12' }, { t: '6', v: '6' }])
+    .forEach(o => p4.appendChild(makeChip(o.t, 'member', o.v, 'pool4')));
+
+  const p5 = $('#pool5'); p5.innerHTML = '';
+  p5.appendChild(makeChip('✓', 'mark', 'true', 'pool5', { cls: 'mark t', infinite: true }));
+  p5.appendChild(makeChip('✗', 'mark', 'false', 'pool5', { cls: 'mark f', infinite: true }));
+}
+
+let lettersShown = false;
+function buildVocab() {
+  const box = $('#vocab'); box.innerHTML = '';
+  shuffle(VOCAB.map((v, i) => ({ ...v, idx: i }))).forEach((v, i) => {
+    const row = document.createElement('div');
+    row.className = 'vrow';
+    row.dataset.answer = v.term;
+    row.innerHTML =
+      '<div class="slot term-slot wide" data-accept="term" data-answer="' + v.term + '" data-letter="' + v.term[0] + '" id="vs' + i + '">' +
+        '<span class="ph">' + (lettersShown ? v.term[0] + '…' : 'термин') + '</span></div>' +
+      '<div class="vdef">' + v.def + '</div>' +
+      '<button class="vhint" type="button" title="Подсказка к этой строке">💡</button>' +
+      '<div class="vrow-hint">💡 ' + v.hint + '</div>';
+    row.querySelector('.vhint').addEventListener('click', () => {
+      startTimer();
+      const h = row.querySelector('.vrow-hint');
+      h.classList.toggle('open');
+      tone(720, .06, 'triangle', .035);
+    });
+    box.appendChild(row);
+  });
+}
+
+function buildStmts() {
+  const box = $('#stmts'); box.innerHTML = '';
+  STMTS.forEach((s, i) => {
+    const d = document.createElement('div');
+    d.className = 'stmt';
+    d.innerHTML = '<p><b>' + (i + 1) + '.</b> ' + s.txt + '</p>' +
+      '<div class="slot mark-slot" data-accept="mark" data-answer="' + s.a + '" id="ms' + i + '"><span class="ph">?</span></div>';
+    box.appendChild(d);
+  });
+}
+
+function buildDrills() {
+  const grid = $('#drillGrid'); grid.innerHTML = '';
+  DRILLS.forEach((d, i) => {
+    const card = document.createElement('div');
+    card.className = 'card drill';
+    card.dataset.drill = String(i);
+    let expr = '';
+    d.eq.forEach((v, k) => {
+      if (k === 1 || k === 3) expr += '<span class="colon">:</span>';
+      if (k === 2) expr += '<span class="op eq">=</span>';
+      expr += (v === null)
+        ? '<div class="slot dslot" data-accept="drill' + i + '" data-answer="' + d.ans + '" id="ds' + i + '"><span class="ph">x</span></div>'
+        : '<span class="dval">' + v + '</span>';
+    });
+    card.innerHTML =
+      '<div class="dhead"><span class="dnum-badge">' + (i + 1) + '</span>' +
+      '<span class="dstate">решаем…</span></div>' +
+      '<div class="dexpr">' + expr + '</div>' +
+      '<div class="pool dpool" id="dpool' + i + '" data-accept="drill' + i + '"></div>' +
+      '<div class="dfb" role="status" aria-live="polite"></div>';
+    grid.appendChild(card);
+    const pool = $('#dpool' + i, card);
+    shuffle(d.opts).forEach(o => pool.appendChild(makeChip(String(o), 'drill' + i, String(o), 'dpool' + i)));
+  });
+  drillDone = 0;
+  $('#ddone').textContent = '0';
+  $('#dfill').style.width = '0%';
+  $('#drillProgress').setAttribute('aria-valuemax', String(DRILLS.length));
+  $('#drillProgress').setAttribute('aria-valuenow', '0');
+  $('#drillCard').querySelector('[data-status]').textContent = '0 / ' + DRILLS.length;
+  $('#drillExtra').classList.remove('open');
+}
+
+/* ================= DRAG & DROP + ВЫБОР НАЖАТИЕМ ================= */
+let drag = null, scrollLockY = 0, selectedChip = null;
+
+function clearSelection() {
+  if (selectedChip) selectedChip.classList.remove('selected');
+  selectedChip = null;
+  $$('.tap-target').forEach(z => z.classList.remove('tap-target'));
+}
+function validZone(chip, zone) {
+  if (!chip || !zone || zone.dataset.accept !== chip.dataset.type) return false;
+  const card = zone.closest('[data-step], .drill');
+  if (card && card.classList.contains('done')) return false;
+  if (zone.classList.contains('bin')) {
+    const currentCount = zone.querySelectorAll('.chip').length;
+    const chipAlreadyHere = chip.parentElement === zone || chip.parentElement === zone.querySelector('.items');
+    return chipAlreadyHere || currentCount < Number(zone.dataset.capacity || 0);
+  }
+  return true;
+}
+function selectChip(chip) {
+  if (!chip || chip.classList.contains('locked') || chip.classList.contains('flying')) return;
+  const card = chip.closest('[data-step], .drill');
+  if (card && card.classList.contains('done')) return;
+  if (selectedChip === chip) { clearSelection(); return; }
+  clearSelection();
+  selectedChip = chip;
+  chip.classList.add('selected');
+  $$('.slot, .bin, .pool').forEach(z => { if (validZone(chip, z)) z.classList.add('tap-target'); });
+  toast('Теперь выбери подсвеченное окошко или банк.', 'info', 1800);
+}
+function setupDropZones(root = document) {
+  $$('.slot, .bin, .pool', root).forEach(z => {
+    z.tabIndex = 0;
+    if (!z.hasAttribute('role')) z.setAttribute('role', 'group');
+    if (!z.hasAttribute('aria-label')) {
+      const label = z.classList.contains('pool') ? 'Банк элементов' :
+        z.classList.contains('bin') ? (z.querySelector('h4')?.textContent.trim() || 'Корзина') :
+        ('Поле для ответа ' + (z.id || ''));
+      z.setAttribute('aria-label', label);
+    }
+  });
+}
+function placeChip(chip, zone) {
+  if (!validZone(chip, zone)) return false;
+  const source = chip;
+  if (source.parentElement === zone || (zone.classList.contains('bin') && source.parentElement === zone.querySelector('.items'))) {
+    clearSelection();
+    return true;
+  }
+  let moving = source;
+  const isInfinite = source.classList.contains('infinite');
+  if (isInfinite) {
+    moving = source.cloneNode(true);
+    moving.classList.remove('infinite', 'selected');
+    delete moving.dataset.infinite;
+    moving.dataset.generatedInfinite = 'true';
+  }
+  const prevSlot = moving.closest('.slot');
+  if (zone.classList.contains('slot')) {
+    const old = zone.querySelector('.chip');
+    if (old && old !== moving) sendToBank(old, old.dataset.origin, zone);
+  }
+  if (prevSlot && prevSlot !== zone) cleanSlot(prevSlot);
+  if (zone.classList.contains('bin')) zone.querySelector('.items').appendChild(moving);
+  else zone.appendChild(moving);
+  finishDrop(moving, zone);
+  clearSelection();
+  sDrop();
+  const dr = zone.closest('.drill');
+  if (dr) checkDrill(Number(dr.dataset.drill));
+  return true;
+}
+
+function zoneAt(x, y, type) {
+  const el = document.elementFromPoint(x, y);
+  if (!el) return null;
+  const z = el.closest('.slot, .bin, .pool');
+  if (!z || z.dataset.accept !== type) return null;
+  const card = z.closest('[data-step], .drill');
+  if (card && card.classList.contains('done')) return null;
+  if (z.classList.contains('bin')) {
+    const chipInThisBin = drag && (drag.sourceChip.parentElement === z || drag.sourceChip.parentElement === z.querySelector('.items'));
+    return (z.querySelectorAll('.chip').length < Number(z.dataset.capacity || 0) || chipInThisBin) ? z : null;
+  }
+  return z;
+}
+function clearMarks() { $$('.dz-over').forEach(e => e.classList.remove('dz-over')); }
+function cleanSlot(slot) {
+  if (!slot) return;
+  slot.classList.remove('filled');
+  const ph = slot.querySelector('.ph'); if (ph) ph.style.display = '';
+}
+function lockScroll() {
+  scrollLockY = window.scrollY || window.pageYOffset;
+  document.body.style.setProperty('--lockTop', '-' + scrollLockY + 'px');
+  document.body.classList.add('dragging');
+}
+function unlockScroll() {
+  document.body.classList.remove('dragging');
+  document.body.style.removeProperty('--lockTop');
+  window.scrollTo(0, scrollLockY);
+}
+function onDown(e) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const chip = e.target.closest('.chip');
+  if (!chip || chip.classList.contains('locked')) return;
+  const card = chip.closest('[data-step], .drill');
+  if (card && card.classList.contains('done')) return;
+  const clickedSlot = chip.closest('.slot');
+  const clickedPool = chip.closest('.pool');
+  const selectedIsPlaced = selectedChip && (selectedChip.closest('.slot') || selectedChip.closest('.bin'));
+  if (selectedChip && selectedChip !== chip && clickedSlot && validZone(selectedChip, clickedSlot)) {
+    if (e.cancelable) e.preventDefault();
+    startTimer(); placeChip(selectedChip, clickedSlot);
+    return;
+  }
+  if (selectedChip && selectedChip !== chip && selectedIsPlaced && clickedPool && validZone(selectedChip, clickedPool)) {
+    if (e.cancelable) e.preventDefault();
+    startTimer(); placeChip(selectedChip, clickedPool);
+    return;
+  }
+  if (e.cancelable) e.preventDefault();
+  startTimer(); sPick(); clearSelection();
+
+  const rect = chip.getBoundingClientRect();
+  const isInfinite = chip.classList.contains('infinite');
+  const prevSlot = chip.closest('.slot');
+  const prevBin  = chip.closest('.bin');
+  let moving = chip, hole = null;
+  if (isInfinite) {
+    moving = chip.cloneNode(true);
+    moving.classList.remove('infinite', 'selected');
+    delete moving.dataset.infinite;
+    moving.dataset.generatedInfinite = 'true';
+  } else {
+    hole = document.createElement('span');
+    hole.className = 'chip-hole';
+    hole.style.width = rect.width + 'px';
+    hole.style.height = rect.height + 'px';
+    chip.parentNode.insertBefore(hole, chip);
+    chip.remove();
+  }
+  moving.classList.add('flying');
+  moving.style.width = rect.width + 'px';
+  moving.style.height = rect.height + 'px';
+  moving.style.transform = 'translate(' + rect.left + 'px,' + rect.top + 'px) scale(1.07) rotate(-2.5deg)';
+  document.body.appendChild(moving);
+  lockScroll();
+
+  $$('.slot, .bin, .pool').forEach(z => {
+    if (z.dataset.accept !== moving.dataset.type) return;
+    const c = z.closest('[data-step], .drill');
+    if (c && c.classList.contains('done')) return;
+    if (z.classList.contains('bin') && z.querySelectorAll('.chip').length >= Number(z.dataset.capacity || 0)) return;
+    z.classList.add('dz-ready');
+  });
+  drag = {
+    el: moving, sourceChip: chip, hole, isInfinite, prevSlot, prevBin,
+    origin: chip.dataset.origin,
+    ox: e.clientX - rect.left, oy: e.clientY - rect.top,
+    sx: e.clientX, sy: e.clientY, moved: false, id: e.pointerId
+  };
+}
+function onMove(e) {
+  if (!drag) return;
+  if (drag.id != null && e.pointerId != null && e.pointerId !== drag.id) return;
+  if (e.cancelable) e.preventDefault();
+  const x = e.clientX - drag.ox, y = e.clientY - drag.oy;
+  drag.el.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(1.07) rotate(-2.5deg)';
+  if (Math.abs(e.clientX - drag.sx) > 4 || Math.abs(e.clientY - drag.sy) > 4) drag.moved = true;
+  clearMarks();
+  const z = zoneAt(e.clientX, e.clientY, drag.el.dataset.type);
+  if (z) z.classList.add('dz-over');
+}
+function restoreChipStyles(el) {
+  el.classList.remove('flying', 'pop');
+  el.style.transform = ''; el.style.width = ''; el.style.height = ''; el.style.transition = '';
+}
+function finishDrop(el, zone) {
+  restoreChipStyles(el);
+  el.classList.add('pop');
+  setTimeout(() => el.classList.remove('pop'), 400);
+  if (zone.classList.contains('slot')) {
+    zone.classList.add('filled');
+    const ph = zone.querySelector('.ph'); if (ph) ph.style.display = 'none';
+  }
+}
+function bounceBack(d) {
+  restoreChipStyles(d.el);
+  if (d.hole && d.hole.parentNode) {
+    d.hole.replaceWith(d.el); // Важно: возвращаем элемент, а не удаляем его.
+    d.el.classList.add('pop');
+    setTimeout(() => d.el.classList.remove('pop'), 400);
+  } else {
+    d.el.remove(); // Копия значка «верно/неверно» остаётся только при успешном размещении.
+  }
+  sErr();
+}
+function sendToBank(chip, originId, prevSlot) {
+  if (!chip) return;
+  if (chip.dataset.generatedInfinite === 'true' || chip.dataset.infinite === 'true' || chip.classList.contains('infinite')) {
+    cleanSlot(prevSlot || chip.closest('.slot'));
+    chip.remove();
+    return;
+  }
+  const home = document.getElementById(originId || chip.dataset.origin);
+  cleanSlot(prevSlot || chip.closest('.slot'));
+  restoreChipStyles(chip);
+  chip.classList.remove('selected', 'locked');
+  if (home) home.appendChild(chip); else chip.remove();
+}
+function cancelDrag(e) {
+  if (!drag) return;
+  if (drag.id != null && e?.pointerId != null && e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  clearMarks(); $$('.dz-ready').forEach(z => z.classList.remove('dz-ready'));
+  unlockScroll(); bounceBack(d);
+}
+function onUp(e) {
+  if (!drag) return;
+  if (drag.id != null && e.pointerId != null && e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  clearMarks(); $$('.dz-ready').forEach(z => z.classList.remove('dz-ready'));
+  unlockScroll();
+
+  if (!d.moved) {
+    if (d.hole && d.hole.parentNode) d.hole.replaceWith(d.el);
+    else d.el.remove();
+    restoreChipStyles(d.isInfinite ? d.sourceChip : d.el);
+    selectChip(d.sourceChip);
+    return;
+  }
+  const zone = zoneAt(e.clientX, e.clientY, d.el.dataset.type);
+  if (!zone) { bounceBack(d); return; }
+  if (zone.classList.contains('slot')) {
+    const old = zone.querySelector('.chip');
+    if (old && old !== d.el) sendToBank(old, old.dataset.origin, zone);
+  }
+  if (d.prevSlot && d.prevSlot !== zone) cleanSlot(d.prevSlot);
+  if (zone.classList.contains('bin')) zone.querySelector('.items').appendChild(d.el);
+  else zone.appendChild(d.el);
+  finishDrop(d.el, zone);
+  if (d.hole) d.hole.remove();
+  sDrop();
+  const dr = zone.closest('.drill');
+  if (dr) checkDrill(Number(dr.dataset.drill));
+}
+
+if (window.PointerEvent) {
+  document.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', cancelDrag);
+} else {
+  const T = (e) => ({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY,
+                      target: e.target, cancelable: e.cancelable, button: 0 });
+  document.addEventListener('touchstart', e => onDown(T(e)), { passive: false });
+  window.addEventListener('touchmove', e => { if (drag) { e.preventDefault(); onMove(T(e)); } }, { passive: false });
+  window.addEventListener('touchend', e => { if (drag) { const ct = e.changedTouches[0]; onUp({ clientX: ct.clientX, clientY: ct.clientY }); } });
+  window.addEventListener('touchcancel', cancelDrag);
+}
+
+/* Нажатие по очереди: выбери элемент, затем место назначения. */
+document.addEventListener('click', e => {
+  // Тап по фишке обрабатывается в pointerup; здесь обрабатываем только пустые зоны.
+  if (e.target.closest('.chip')) return;
+  const zone = e.target.closest('.slot, .bin, .pool');
+  if (selectedChip && zone && validZone(selectedChip, zone)) {
+    startTimer(); placeChip(selectedChip, zone);
+  }
+});
+
+/* Клавиатура: Tab для перехода, Enter/Пробел для выбора и размещения, Escape для отмены. */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { clearSelection(); return; }
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const active = document.activeElement;
+  if (!active) return;
+  if (active.classList.contains('chip')) {
+    const targetSlot = active.closest('.slot');
+    const targetPool = active.closest('.pool');
+    const selectedIsPlaced = selectedChip && (selectedChip.closest('.slot') || selectedChip.closest('.bin'));
+    if (selectedChip && selectedChip !== active && targetSlot && validZone(selectedChip, targetSlot)) {
+      e.preventDefault(); startTimer(); placeChip(selectedChip, targetSlot); return;
+    }
+    if (selectedChip && selectedChip !== active && selectedIsPlaced && targetPool && validZone(selectedChip, targetPool)) {
+      e.preventDefault(); startTimer(); placeChip(selectedChip, targetPool); return;
+    }
+    e.preventDefault(); startTimer(); selectChip(active); return;
+  }
+  if (selectedChip && active.matches('.slot, .bin, .pool')) {
+    e.preventDefault(); startTimer(); placeChip(selectedChip, active);
+  }
+});
+
+/* ================= ПРОВЕРКИ ================= */
+const slotVal = id => { const c = $('#' + id + ' .chip'); return c ? c.dataset.value : null; };
+const binVals = id => $$('#' + id + ' .chip').map(c => c.dataset.value).sort();
+
+function fb(card, type, html) {
+  const box = $('[data-fb]', card);
+  box.className = 'fb show ' + type;
+  box.innerHTML = html;
+}
+function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+let completed = new Set(), attempts = {}, drillDone = 0;
+
+function markDone(id) {
+  if (completed.has(id)) return;
+  completed.add(id);
+  const card = document.getElementById(id);
+  card.classList.add('done', 'glowok');
+  setTimeout(() => card.classList.remove('glowok'), 900);
+  $('[data-status]', card).textContent = '✓ выполнено';
+  $$('[data-check]', card).forEach(b => b.disabled = true);
+  $$('.chip', card).forEach(c => c.classList.add('locked'));
+  if (id === 's5') $$('#pool5 .chip').forEach(c => c.classList.add('locked'));
+  const dot = $('.dot[data-d="' + id + '"]'); if (dot) dot.classList.add('on');
+  const ex = $('[data-extra]', card); if (ex) ex.classList.add('open');
+  $('#pdone').textContent = completed.size;
+  $('#pfill').style.width = (completed.size / 5 * 100) + '%';
+  $('.pbar[role="progressbar"]').setAttribute('aria-valuenow', String(completed.size));
+  sOk();
+  if (completed.size === 5) finish();
+}
+
+const CHECKS = {
+  1(card) {
+    const a = slotVal('q1a'), b = slotVal('q1b');
+    if (!a || !b) return fb(card, 'warn', '⚠️ Заполни оба окошка: перетащи числа из банка.');
+    if (a === '3' && b === '3') {
+      fb(card, 'ok', '🎉 Верно! 12 : 4 = <b>3</b> и 15 : 5 = <b>3</b>. Частные равны — значит, можно поставить знак «=».');
+      toast('Шаг 1 пройден!', 'ok'); markDone('s1');
+    } else { shake(card); sErr();
+      fb(card, 'err', '❌ Не совсем. Частное — результат деления: 12 : 4 = ? и 15 : 5 = ?. Посчитай ещё раз.'); }
+  },
+  2(card) {
+    const v = ['p2a', 'p2b', 'p2c', 'p2d'].map(slotVal);
+    if (v.some(x => x === null)) return fb(card, 'warn', '⚠️ Заполни все четыре окошка.');
+    const [a, b, c, d] = v.map(Number);
+    if (b === 0 || d === 0) return fb(card, 'err', '❌ На нуль делить нельзя — поменяй числа местами.');
+    const L = a / b, R = c / d;
+    if (a * d === b * c) {
+      const canon = (a === 12 && b === 4 && c === 15 && d === 5);
+      fb(card, 'ok', canon
+        ? '🎉 Отлично! <b>12 : 4 = 15 : 5</b> — это пропорция: оба отношения равны 3.'
+        : '🎉 Тоже верно! Получилась пропорция <b>' + a + ' : ' + b + ' = ' + c + ' : ' + d + '</b>: оба отношения равны (' + L + ').');
+      toast('Пропорция собрана!', 'ok'); markDone('s2');
+    } else { shake(card); sErr();
+      fb(card, 'err', '❌ Пока не пропорция: слева частное ' + (Math.round(L * 100) / 100) + ', справа ' + (Math.round(R * 100) / 100) + '. Они должны быть равны.'); }
+  },
+  3(card) {
+    const slots = $$('.term-slot', card);
+    const empty = slots.filter(s => !s.querySelector('.chip'));
+    if (empty.length) return fb(card, 'warn', '⚠️ Осталось заполнить окошек: <b>' + empty.length + '</b>. Смотри на первую букву в окошке — она подскажет термин.');
+    const wrong = slots.filter(s => s.querySelector('.chip').dataset.value !== s.dataset.answer);
+    if (!wrong.length) {
+      fb(card, 'ok', '🎉 Прекрасно! Словарь темы освоен: все термины стоят рядом со своими определениями.');
+      toast('Словарь собран!', 'ok'); markDone('s3');
+    } else {
+      shake(card); sErr();
+      wrong.forEach(s => { s.classList.add('shake'); setTimeout(() => s.classList.remove('shake'), 500); });
+      const n = attempts.s3 = (attempts.s3 || 0) + 1;
+      if (n >= 2) { slots.forEach(s => { const p = s.querySelector('.ph'); if (p) p.textContent = s.dataset.letter + '…'; }); lettersShown = true; }
+      if (n >= 3) {
+        wrong.forEach(s => {
+          const term = s.dataset.answer;
+          const chip = $$('.chip', card).find(c => c.dataset.value === term);
+          if (chip) chip.classList.add('glowhint');
+          setTimeout(() => chip && chip.classList.remove('glowhint'), 3000);
+        });
+        fb(card, 'err', '❌ Ошибок: <b>' + wrong.length + '</b>. Мы подсветили нужные термины там, где они сейчас стоят. Переставь их к подходящим определениям.');
+      } else {
+        fb(card, 'err', '❌ Ошибок: <b>' + wrong.length + '</b>. Нажми 💡 рядом с определением — там подсказка именно к этой строке.');
+      }
+    }
+  },
+  4(card) {
+    const e = binVals('binExt').map(Number).sort((a, b) => a - b);
+    const m = binVals('binMid').map(Number).sort((a, b) => a - b);
+    if (e.length !== 2 || m.length !== 2) return fb(card, 'warn', '⚠️ В каждой корзине должно быть ровно по два числа.');
+    if (e[0] === 6 && e[1] === 18 && m[0] === 9 && m[1] === 12) {
+      fb(card, 'ok', '🎉 Верно! Крайние члены — <b>18</b> и <b>6</b>, средние — <b>9</b> и <b>12</b>. Пропорция «прочитана».');
+      toast('Шаг 4 пройден!', 'ok'); markDone('s4');
+    } else { shake(card); sErr();
+      fb(card, 'err', '❌ Не тот расклад. В записи a : b = c : d крайние — первый и четвёртый члены, средние — второй и третий. У нас это 18 : 9 = 12 : 6.'); }
+  },
+  5(card) {
+    const slots = $$('.mark-slot', card);
+    const empty = slots.filter(s => !s.querySelector('.chip')).length;
+    if (empty) return fb(card, 'warn', '⚠️ Отмечено не всё: осталось <b>' + empty + '</b>.');
+    const wrong = slots.filter(s => s.querySelector('.chip').dataset.value !== s.dataset.answer);
+    if (!wrong.length) {
+      fb(card, 'ok', '🎉 Безупречно! Все ' + slots.length + ' утверждений оценены правильно.');
+      toast('Тест пройден на 100%!', 'ok'); markDone('s5');
+    } else { shake(card); sErr();
+      wrong.forEach(s => { s.classList.add('shake'); setTimeout(() => s.classList.remove('shake'), 500); });
+      fb(card, 'err', '❌ Ошибок: <b>' + wrong.length + '</b>. Вернись к словарю темы и пересчитай частное 15 : 5.'); }
+  }
+};
+
+/* ---------- тренажёр ---------- */
+function checkDrill(i) {
+  const card = $('.drill[data-drill="' + i + '"]');
+  const slot = $('#ds' + i, card);
+  const chip = slot.querySelector('.chip');
+  const box = $('.dfb', card);
+  if (!chip) return;
+  const d = DRILLS[i];
+  const v = d.eq.map(x => x === null ? d.ans : x);
+  if (chip.dataset.value === String(d.ans)) {
+    const missing = d.eq.indexOf(null);
+    const [a, b, c, dd] = d.eq;
+    let explanation = '';
+    if (missing === 0) explanation = 'x · ' + dd + ' = ' + b + ' · ' + c + '; x = ' + (b * c) + ' ÷ ' + dd + ' = ' + d.ans;
+    if (missing === 1) explanation = a + ' · ' + dd + ' = x · ' + c + '; x = ' + (a * dd) + ' ÷ ' + c + ' = ' + d.ans;
+    if (missing === 2) explanation = a + ' · ' + dd + ' = ' + b + ' · x; x = ' + (a * dd) + ' ÷ ' + b + ' = ' + d.ans;
+    if (missing === 3) explanation = a + ' · x = ' + b + ' · ' + c + '; x = ' + (b * c) + ' ÷ ' + a + ' = ' + d.ans;
+    box.className = 'dfb ok';
+    box.textContent = '✓ ' + explanation + '  (крайние произведения: ' + (v[0] * v[3]) + ', средние: ' + (v[1] * v[2]) + ')';
+    card.classList.add('done', 'glowok');
+    setTimeout(() => card.classList.remove('glowok'), 900);
+    $('.dstate', card).textContent = '✓ верно';
+    $$('.chip', card).forEach(c => c.classList.add('locked'));
+    $$('.btn', card).forEach(b => b.disabled = true);
+    sOk();
+    drillDone++;
+    $('#ddone').textContent = drillDone;
+    $('#dfill').style.width = (drillDone / DRILLS.length * 100) + '%';
+    $('#drillProgress').setAttribute('aria-valuenow', String(drillDone));
+    $('#drillCard').querySelector('[data-status]').textContent = drillDone + ' / ' + DRILLS.length;
+    if (drillDone === DRILLS.length) finishDrills();
+  } else {
+    box.className = 'dfb err';
+    box.textContent = '✗ ' + chip.dataset.value + ' не подходит. Проверь равенство произведений крайних и средних членов.';
+    shake(card); sErr();
+    setTimeout(() => { if (chip.parentElement === slot) sendToBank(chip, chip.dataset.origin, slot); }, 520);
+  }
+}
+function finishDrills() {
+  stopTimer();
+  confetti(160);
+  $('#drillExtra').classList.add('open');
+  $('#drillTime').textContent = 'Общее время прохождения: ' + humanTime(elapsed);
+  $('#drillCard').querySelector('[data-status]').textContent = DRILLS.length + ' / ' + DRILLS.length + ' ✓';
+  $('#btnPlay').disabled = true; $('#btnPlay').setAttribute('aria-label', 'Все задания выполнены'); $('#btnPlay').title = 'Все задания выполнены';
+  $('#finEmoji').textContent = '🏆';
+  $('#finTitle').textContent = 'Ты — мастер пропорции!';
+  $('#finText').textContent = 'Все пять учебных шагов и шестнадцать тренировочных примеров решены. Отличная работа!';
+  $('#finRank').textContent = 'Мастер пропорции';
+  $('#finTime').textContent = 'Общее время: ' + humanTime(elapsed);
+  $('#finActions').style.display = 'flex';
+  $('#btnGoDrill').textContent = 'К результатам тренажёра ↑';
+  $('#btnGoDrill').onclick = () => $('#drillCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('#drillCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  toast('🏆 Звание «Мастер пропорции» получено!', 'ok', 3600);
+}
+
+document.addEventListener('click', e => {
+  const chk = e.target.closest('[data-check]');
+  if (chk && !chk.disabled) { startTimer(); CHECKS[chk.dataset.check]($('#s' + chk.dataset.check)); return; }
+  const h = e.target.closest('[data-hint]');
+  if (h) { const n = h.dataset.hint; startTimer(); fb($('#s' + n), 'info', '💡 ' + HINTS[n]); tone(720, .07, 'triangle', .04); }
+});
+$('#btnLetters').addEventListener('click', () => {
+  lettersShown = !lettersShown;
+  $$('.term-slot').forEach(s => { const p = s.querySelector('.ph'); if (p) p.textContent = lettersShown ? s.dataset.letter + '…' : 'термин'; });
+  $('#btnLetters').textContent = lettersShown ? '🙈 Скрыть первые буквы' : '🔤 Показать первые буквы';
+  fb($('#s3'), 'info', lettersShown ? '🔤 Первые буквы показаны — сопоставь их с терминами в банке.' : 'Первые буквы скрыты. В окошках снова написано «термин».');
+  tone(660, .07, 'triangle', .04);
+});
+
+/* ================= ИТОГ / ЗВАНИЕ ================= */
+function confetti(n = 120) {
+  const colors = ['#8b7dff', '#ff9d5c', '#4fd8ff', '#3ddc97', '#ffd166', '#ff6b81'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    const s = 6 + Math.random() * 9;
+    c.style.width = s + 'px'; c.style.height = (s * 1.5) + 'px';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = rnd(colors);
+    c.style.setProperty('--dx', (Math.random() * 260 - 130) + 'px');
+    c.style.setProperty('--rot', (Math.random() * 1080 - 540) + 'deg');
+    c.style.animation = 'fall ' + (2.4 + Math.random() * 2.2) + 's linear ' + (Math.random() * .8) + 's forwards';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 6200);
+  }
+}
+function finish() {
+  confetti(100);
+  $('#finEmoji').textContent = '🏅';
+  $('#finTitle').textContent = 'Первый этап пройден!';
+  $('#finText').textContent = 'Ты освоил определения и научился читать пропорцию. Получено звание «Знаток пропорции». Переходи к тренажёру: общий таймер продолжает считать время до решения всех 10 задач.';
+  $('#finRank').textContent = 'Знаток пропорции';
+  $('#finRank').style.display = 'inline-block';
+  $('#finTime').style.display = 'block';
+  $('#finTime').textContent = 'Время первого этапа: ' + humanTime(elapsed);
+  $('#finActions').style.display = 'flex';
+  toast('🏅 Звание «Знаток пропорции» получено!', 'ok', 3200);
+  setTimeout(() => $('#finishCard').scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
+}
+
+/* ================= ТАЙМЕР (счёт вверх, без лимита) ================= */
+let elapsed = 0, tid = null, running = false;
+function fmt(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function humanTime(s) {
+  const m = Math.floor(s / 60), sec = s % 60;
+  if (m === 0) return sec + ' с';
+  return m + ' мин ' + sec + ' с';
+}
+function renderTime() {
+  $('#timeTxt').textContent = fmt(elapsed);
+  const C = 2 * Math.PI * 18;
+  const p = Math.min(1, elapsed / (15 * 60));   /* ориентир 15 минут, дальше просто полное кольцо */
+  const ring = $('#ringFg');
+  ring.setAttribute('stroke-dasharray', C.toFixed(1));
+  ring.setAttribute('stroke-dashoffset', (C * (1 - p)).toFixed(1));
+}
+function startTimer() {
+  if (running || (completed.size === 5 && drillDone === DRILLS.length)) return;
+  running = true; $('#btnPlay').textContent = '⏸'; $('#btnPlay').setAttribute('aria-label', 'Поставить таймер на паузу'); $('#btnPlay').title = 'Пауза';
+  tid = setInterval(() => { elapsed++; renderTime(); }, 1000);
+}
+function stopTimer() { running = false; clearInterval(tid); tid = null; $('#btnPlay').textContent = '▶'; $('#btnPlay').setAttribute('aria-label', 'Продолжить таймер'); $('#btnPlay').title = 'Продолжить'; }
+$('#btnPlay').addEventListener('click', () => { running ? stopTimer() : startTimer(); $('#btnPlay').setAttribute('aria-label', running ? 'Поставить таймер на паузу' : 'Продолжить таймер'); $('#btnPlay').title = running ? 'Пауза' : 'Продолжить'; });
+$('#btnSound').addEventListener('click', e => { soundOn = !soundOn; e.currentTarget.textContent = soundOn ? '🔊' : '🔇'; e.currentTarget.setAttribute('aria-pressed', String(soundOn)); e.currentTarget.setAttribute('aria-label', soundOn ? 'Выключить звук' : 'Включить звук'); e.currentTarget.title = soundOn ? 'Выключить звук' : 'Включить звук'; if (soundOn) sPick(); });
+$('#btnReset').addEventListener('click', () => { if (confirm('Сбросить весь прогресс и начать сначала?')) resetAll(); });
+$('#btnAgain').addEventListener('click', () => { if (confirm('Начать всё сначала? Текущий прогресс будет сброшен.')) resetAll(); });
+$('#btnGoDrill').addEventListener('click', () => $('#drillCard').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+
+function resetAll() {
+  clearSelection();
+  if (drag) cancelDrag({ pointerId: drag.id });
+  completed.clear(); attempts = {}; drillDone = 0; lettersShown = false;
+  elapsed = 0; stopTimer(); $('#btnPlay').disabled = false; $('#btnPlay').textContent = '▶'; $('#btnPlay').setAttribute('aria-label', 'Запустить таймер'); $('#btnPlay').title = 'Запустить таймер'; renderTime();
+  $('#pdone').textContent = '0'; $('#pfill').style.width = '0%';
+  $$('.dot').forEach(d => d.classList.remove('on'));
+  $$('#btnLetters').forEach(b => b.textContent = '🔤 Показать первые буквы');
+  $$('[data-step]').forEach(c => {
+    c.classList.remove('done', 'shake', 'glowok');
+    $('[data-status]', c).textContent = 'в процессе';
+    $$('[data-check]', c).forEach(b => b.disabled = false);
+    const f = $('[data-fb]', c); f.className = 'fb'; f.innerHTML = '';
+    const ex = $('[data-extra]', c); if (ex) ex.classList.remove('open');
+    $$('.slot', c).forEach(cleanSlot);
+    $$('.bin .items', c).forEach(b => b.innerHTML = '');
+    $$('.vrow-hint', c).forEach(h => h.classList.remove('open'));
+    $$('.chip', c).forEach(ch => ch.classList.remove('locked', 'glowhint'));
+  });
+  $('#finEmoji').textContent = '🕵️';
+  $('#finTitle').textContent = 'Расследование продолжается';
+  $('#finText').textContent = 'Пройди пять учебных шагов и шестнадцать тренировочных заданий. Время не ограничено — таймер считает общее время работы.';
+  $('#finRank').style.display = 'none'; $('#finTime').style.display = 'none';
+  $('#finActions').style.display = 'none';
+  const dfb = $('#drillFb'); if (dfb) { dfb.className = 'fb'; dfb.innerHTML = ''; }
+  buildVocab(); buildStmts(); buildPools(); buildDrills(); setupDropZones();
+  $('#btnGoDrill').textContent = 'Перейти к тренажёру ↓';
+  $('#btnGoDrill').onclick = () => $('#drillCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  toast('Всё сброшено — удачи, детектив!', 'info');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ================= ПОЯВЛЕНИЕ КАРТОЧЕК ================= */
+const io = new IntersectionObserver(entries => {
+  entries.forEach((en, i) => {
+    if (en.isIntersecting) { setTimeout(() => en.target.classList.add('in'), i * 60); io.unobserve(en.target); }
+  });
+}, { threshold: .1 });
+
+/* ================= СТАРТ ================= */
+buildVocab(); buildStmts(); buildPools(); buildDrills(); setupDropZones(); renderTime();
+$$('.reveal').forEach(el => io.observe(el));
+setTimeout(() => toast('Перетащи число из банка в пустое окошко 👇', 'info', 3600), 800);
+
+</script>
+</body>
+</html>
